@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Safety Inspection Risk &amp; Compliance System</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f2f4f6;--panel:#fff;--ink:#16222d;--mute:#5d6b78;--line:#dde3e8;--accent:#1f5f8b;--A:#2c7a58;--B:#b97a0c;--C:#b3382c;--N:#7b8794;--hi:#fbe9e6;--hit:#9c2e23;--lo:#e4f2ea;--lot:#1f6044}
+@media(prefers-color-scheme:dark){:root{--bg:#10171d;--panel:#18222b;--ink:#e6ecf1;--mute:#9aa8b5;--line:#2a3742;--accent:#6fb1dc;--A:#4fb98a;--B:#e0a73a;--C:#e5776b;--N:#8d99a5;--hi:#3a1f1b;--hit:#f0a79f;--lo:#1b3329;--lot:#8fd6b4}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:24px;margin:0}.meta{font-size:13px;color:var(--mute)}a{color:var(--accent)}
+nav{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+nav button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:18px;align-items:start}
+.bar{padding:14px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+input,select,button.btn{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+button.btn{background:var(--accent);color:#fff;border:0;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.list{max-height:620px;overflow:auto}
+.item{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 14px;cursor:pointer}
+.item:hover,.item[aria-current=true]{background:var(--bg)}
+.tile{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:6px;font-weight:700;font-size:20px;color:#fff;background:var(--N)}
+.tile.sm{width:28px;height:28px;font-size:14px}.g-A{background:var(--A)}.g-B{background:var(--B)}.g-C,.g-Closed{background:var(--C)}
+.detail{padding:20px}.head{display:flex;gap:14px;align-items:center;margin-bottom:16px}.head h2{margin:0;font-size:21px}
+.risk{border-radius:10px;padding:14px 16px;margin-bottom:20px}.risk.hi{background:var(--hi)}.risk.lo{background:var(--lo)}
+.risk b{font-size:22px}.hi b{color:var(--hit)}.lo b{color:var(--lot)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--mute);margin-left:8px}
+ul.fac{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:14px}
+button.flag{font:inherit;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;margin-top:12px}
+details{border-top:1px solid var(--line)}summary{display:grid;grid-template-columns:110px 28px 1fr;gap:10px;align-items:center;padding:10px 2px;cursor:pointer;font-size:14px}
+.vl{list-style:none;margin:0 0 10px;padding:0;font-size:14px;display:grid;gap:5px}.crit{font-size:11px;font-weight:700;color:var(--C);border:1px solid var(--C);border-radius:4px;padding:0 5px;margin-right:6px}
+.pad{padding:20px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:14px 0}.charts .panel{padding:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.msg{font-size:14px;margin-top:8px}.err{color:var(--C)}.ok{color:var(--A)}[hidden]{display:none!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}.p-hi{background:var(--hi);color:var(--hit)}.p-lo{background:var(--lo);color:var(--lot)}
+.case{border:1px solid var(--line);border-radius:9px;padding:14px;margin:12px 0;background:var(--panel)}.case h3{margin:0 0 6px}.case form{display:grid;gap:8px;margin-top:10px}.case textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}.case button{width:auto}.status{font-size:12px;border-radius:99px;padding:2px 8px;border:1px solid var(--line)}.sec{max-height:640px;overflow:auto}.sec h3{margin:0;padding:14px 14px 6px}.sec .sub{padding:0 14px 8px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head><body><div class="wrap">
+<header><div><h1>Food Safety Inspection Risk &amp; Compliance System</h1><div class="meta">Decision support only. It never triggers enforcement action.</div></div>
+<div class="meta">{{ user }} ({{ role }}) &middot; <form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="width:auto;padding:4px 8px">Sign out</button></form></div></header>
+<nav role="tablist">
+{% if role == 'restaurant' %}
+<button role="tab" data-tab="restaurant" aria-selected="true">My compliance cases</button>
+{% else %}
+<button role="tab" data-tab="search" aria-selected="true">Search</button>
+<button role="tab" data-tab="priority" aria-selected="false">Area priority</button>
+<button role="tab" data-tab="register" aria-selected="false">New establishment</button>
+<button role="tab" data-tab="map" aria-selected="false">Map</button>
+<button role="tab" data-tab="assistant" aria-selected="false">Data Assistant</button>
+{% if role == 'inspector' %}<button role="tab" data-tab="verify" aria-selected="false">Compliance verification</button>{% endif %}
+{% if role == 'manager' %}<button role="tab" data-tab="dash" aria-selected="false">Dashboard</button><button role="tab" data-tab="compliance-manager" aria-selected="false">Compliance overview</button>{% endif %}
+{% endif %}
+</nav>
+{% if role == 'restaurant' %}
+<section id="tab-restaurant" class="panel pad"><h2 style="margin-top:0">Restaurant corrective-action portal</h2><p class="meta" id="restaurant-name">Loading linked establishment...</p><div id="restaurant-cases">Loading violation reports...</div></section>
+{% endif %}
+{% if role == 'inspector' %}
+<section id="tab-verify" class="panel pad" hidden><h2 style="margin-top:0">Inspector verification queue</h2><p class="meta">Review submitted corrective actions. Only verified decisions update the compliance case status.</p><div id="verification-queue">Loading cases...</div></section>
+{% endif %}
+{% if role == 'manager' %}
+<section id="tab-compliance-manager" class="panel pad" hidden><h2 style="margin-top:0">Compliance overview</h2><p class="meta">Live counts of violation cases and corrective-action outcomes.</p><div id="compliance-counts">Loading...</div>
+<h3>Create a restaurant portal login</h3><p class="meta">Link a new restaurant account to an establishment ID from Search.</p>
+<form id="restaurant-account-form" class="row"><input name="camis" type="number" placeholder="Establishment ID" required><input name="username" placeholder="New username" minlength="4" required><input name="password" type="password" placeholder="Temporary password (8+ chars)" minlength="8" required><button class="btn">Create restaurant account</button></form><div id="account-msg" class="msg"></div></section>
+{% endif %}
+
+<section id="tab-search" class="grid" {% if role == 'restaurant' %}hidden{% endif %}>
+<div class="panel"><form class="bar" id="sf"><input id="q" placeholder="Name, area or ID" aria-label="Search">
+<div class="two"><select id="boro" aria-label="City"></select><select id="area" aria-label="Area"><option value="">All areas</option></select></div>
+<select id="sort" aria-label="Sort by"><option value="name">Sort: name, A to Z</option><option value="risk">Sort: last result higher-risk first</option><option value="grade">Sort: latest grade, worst first</option><option value="oldest">Sort: not inspected for longest first</option><option value="newest">Sort: most recently inspected first</option><option value="most">Sort: most inspections</option></select>
+<button class="btn">Search</button></form>
+<div class="meta" style="padding:8px 14px" id="count"></div><div class="list" id="list"></div></div>
+<div class="panel detail" id="detail"><div class="meta">Search and select an establishment to see its inspection history and risk.</div></div>
+</section>
+
+<section id="tab-register" class="panel pad" hidden>
+<h2 style="margin-top:0">Register a new establishment</h2><p class="meta">A new establishment has no inspection history, so the new-establishment model (Model B) estimates its risk from city and cuisine.</p>
+<form id="rf" class="row"><input name="dba" placeholder="Name" required><input name="boro" list="boros" placeholder="City / borough" required><input name="cuisine" list="cuisines" placeholder="Cuisine" required><input name="area" placeholder="Area / locality (optional)"><input name="zipcode" placeholder="Zipcode (optional)"><button class="btn">Register and estimate risk</button></form>
+<datalist id="boros"></datalist><datalist id="cuisines"></datalist><div class="msg" id="rmsg"></div>
+</section>
+
+<section id="tab-priority" hidden>
+<div class="panel pad"><h2 style="margin-top:0">Area priority list</h2>
+<p class="meta">Pick a city and an area to see where to go first: the establishments the model expects to be higher-risk, and the ones that have not been inspected for a long time.</p>
+<form id="pf" class="row"><select id="pboro" aria-label="City"></select><select id="parea" aria-label="Area"><option value="">All areas</option></select>
+<select id="pdays" aria-label="Overdue after"><option value="90">Overdue after 90 days</option><option value="180" selected>Overdue after 180 days</option><option value="365">Overdue after 1 year</option><option value="730">Overdue after 2 years</option></select>
+<button class="btn">Show priority list</button></form><div class="meta" id="pmsg">Choose a city to see its priority list.</div></div>
+<div class="charts"><div class="panel sec" id="ph"></div><div class="panel sec" id="pr"></div></div>
+</section>
+
+<section id="tab-map" hidden>
+<div class="panel pad"><h2 style="margin-top:0">Establishment map</h2><p class="meta">Markers show the most recent recorded inspection outcome, not model forecasts. Coordinates are included only when valid. External map tiles require internet access.</p>
+<form id="mapf" class="row"><select id="mapboro" aria-label="Filter map by city"><option value="">All cities</option></select><select id="maprisk"><option value="">All latest outcomes</option><option>Higher-risk</option><option>Lower-risk</option></select><button class="btn">Update map</button></form><div id="mapmsg" class="meta"></div><div id="riskmap" style="height:560px;min-height:350px;border-radius:10px;overflow:hidden"></div></div>
+</section>
+<section id="tab-assistant" hidden><div class="panel pad"><h2 style="margin-top:0">Safe Data Assistant</h2><p class="meta">Rule-based analytics assistant (no external LLM). It can query inspection trends and compliance case statuses using predefined, read-only SQL; it cannot execute SQL entered by you.</p><form id="af"><textarea id="aq" rows="3" placeholder="Ask: Which areas have the most critical violations? Or show unresolved compliance cases." style="width:100%"></textarea><button class="btn" style="margin-top:8px">Ask</button></form><div id="aresult" class="meta" style="margin-top:12px"></div></div></section>
+{% if role == 'manager' %}
+<section id="tab-dash" hidden>
+<div class="panel pad"><form id="df" class="row"><select name="boro" id="fboro"></select><select name="cuisine" id="fcuisine"></select><input type="date" name="from" aria-label="From date"><input type="date" name="to" aria-label="To date"><button class="btn">Apply filters</button></form>
+<div class="meta" id="totals"></div>
+<div class="charts"><div class="panel"><canvas id="c1"></canvas></div><div class="panel"><canvas id="c2"></canvas></div><div class="panel"><canvas id="c3"></canvas></div><div class="panel"><canvas id="c4"></canvas></div><div class="panel"><canvas id="c5"></canvas></div><div class="panel"><canvas id="c6"></canvas></div></div></div>
+<div class="panel pad" style="margin-top:14px"><h2 style="margin-top:0">Model performance</h2><div id="mi" class="meta">Loading...</div></div>
+<div class="panel pad" style="margin-top:14px"><h2 style="margin-top:0">Basic data monitoring</h2><div id="monitor" class="meta">Loading monitoring summary...</div></div>
+<div class="panel pad" style="margin-top:14px"><h2 style="margin-top:0">Upload a dataset</h2><form id="uf" class="row"><input type="file" name="file" accept=".csv" required><button class="btn">Validate and upload</button></form><div class="msg" id="umsg"></div></div>
+</section>{% endif %}
+
+<script>
+var ROLE={{ role|tojson }},FLAGGED={};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function api(u,o){o=o||{};o.headers=o.headers||{};o.headers["X-CSRF-Token"]=document.querySelector("meta[name=csrf-token]").content;return fetch(u,o).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Request failed");return j})})}
+function fmt(d){return new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}
+function statusLabel(s){return ({historical_review:"Historical sample case — review if applicable",open:"Action required",submitted_for_verification:"Awaiting inspector verification",verified_resolved:"Verified resolved",rejected:"Correction rejected",reinspection_required:"Re-inspection required"})[s]||s}
+function loadRestaurantCases(){api("/api/compliance/my-cases").then(function(r){$("restaurant-name").textContent=r.establishment.dba+" · "+r.establishment.boro+" · Establishment ID "+r.establishment.camis;
+ $("restaurant-cases").innerHTML=r.cases.length?r.cases.map(function(c){var form=(c.status==="historical_review"||c.status==="open"||c.status==="rejected"||c.status==="reinspection_required")?'<form class="action-form" data-report="'+c.report_id+'"><label>Describe the corrective action taken (minimum 10 characters)</label><textarea name="description" rows="3" required minlength="10" placeholder="Explain what was corrected..."></textarea><label>Evidence (optional: photo or PDF)</label><input type="file" name="evidence" accept=".png,.jpg,.jpeg,.webp,.pdf"><button class="btn">Submit for inspector verification</button></form>':"";
+ return '<article class="case"><h3>Report #'+c.report_id+' · '+(c.critical?'<span class="crit">CRITICAL</span>':'')+esc(c.code||'Violation')+'</h3><p>'+esc(c.description||'No description')+'</p><div class="meta">Inspection: '+esc(c.inspection_date)+' · '+esc(c.dba)+' · <span class="status">'+esc(statusLabel(c.status))+'</span>'+(c.source==="historical_import"?' · Imported sample history':'')+'</div>'+(c.action_description?'<p><b>Latest submitted action:</b> '+esc(c.action_description)+'</p>':'')+(c.evidence_filename?'<p><a href="/api/compliance/evidence/'+encodeURIComponent(c.evidence_filename)+'" target="_blank">View submitted evidence</a></p>':'')+form+'</article>'}).join(""):'<p class="meta">No violation reports are linked to this account.</p>';
+ }).catch(function(e){$("restaurant-cases").textContent=e.message})}
+function loadVerificationQueue(){api("/api/compliance/queue").then(function(r){$("verification-queue").innerHTML=r.cases.length?r.cases.map(function(c){return '<article class="case"><h3>Report #'+c.report_id+' · '+(c.critical?'<span class="crit">CRITICAL</span>':'')+esc(c.dba)+'</h3><p>'+esc(c.description||'')+'</p><div class="meta">'+esc(c.boro)+' · '+esc(c.inspection_date)+' · '+esc(statusLabel(c.status))+'</div>'+(c.action_id?'<p><b>Restaurant response:</b> '+esc(c.action_description||'')+'</p>'+(c.evidence_filename?'<p><a href="/api/compliance/evidence/'+encodeURIComponent(c.evidence_filename)+'" target="_blank">View evidence</a></p>':'')+(c.action_status==="submitted"?'<textarea id="notes-'+c.action_id+'" placeholder="Verification notes (optional)" rows="2" style="width:100%"></textarea><div class="two"><button class="btn" onclick="verifyAction('+c.action_id+',&quot;verified_resolved&quot;)">Verify resolved</button><button class="btn" onclick="verifyAction('+c.action_id+',&quot;rejected&quot;)">Reject correction</button></div><button class="btn" style="margin-top:6px" onclick="verifyAction('+c.action_id+',&quot;reinspection_required&quot;)">Require re-inspection</button>':'<p class="meta">Waiting for restaurant corrective action.</p>'):'<p class="meta">No action submitted yet.</p>')+'</article>'}).join(""):'<p class="meta">No cases need review.</p>'}).catch(function(e){$("verification-queue").textContent=e.message})}
+function verifyAction(id,decision){var n=$("notes-"+id);api("/api/compliance/actions/"+id+"/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision:decision,notes:n?n.value:""})}).then(function(){loadVerificationQueue()}).catch(function(e){alert(e.message)})}
+function loadComplianceSummary(){api("/api/compliance/summary").then(function(r){var keys=["open","submitted_for_verification","verified_resolved","rejected","reinspection_required"];$("compliance-counts").innerHTML='<div class="row">'+keys.map(function(k){return '<div class="case"><b>'+esc(statusLabel(k))+'</b><h2>'+(r.counts[k]||0)+'</h2></div>'}).join("")+'</div><p class="meta">Total violation reports: '+r.total+'</p>'}).catch(function(e){$("compliance-counts").textContent=e.message})}
+if(ROLE==="restaurant")loadRestaurantCases();if(ROLE==="inspector")loadVerificationQueue();if(ROLE==="manager")loadComplianceSummary();
+var GL={A:"Grade A",B:"Grade B",C:"Grade C",N:"Not yet graded",Z:"Grade pending",P:"Pending after reopening",Closed:"Closed"};
+function tile(g,sm){return'<span class="tile '+(sm?"sm ":"")+"g-"+esc(g)+'" title="'+esc(GL[g]||g)+'">'+(g==="Closed"?"✕":esc(g||"?"))+"</span>"}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
+ document.querySelectorAll("nav button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
+ ["search","priority","register","dash","map","assistant","restaurant","verify","compliance-manager"].forEach(function(t){var e=$("tab-"+t);if(e)e.hidden=(t!==b.dataset.tab)});
+ if(b.dataset.tab==="dash")loadDash();if(b.dataset.tab==="map")loadMap();if(b.dataset.tab==="assistant")$("aq").focus();if(b.dataset.tab==="restaurant")loadRestaurantCases();if(b.dataset.tab==="verify")loadVerificationQueue();if(b.dataset.tab==="compliance-manager")loadComplianceSummary()}});
+api("/api/options").then(function(o){
+ ["boro","fboro","pboro"].forEach(function(id){var s=$(id);if(!s)return;s.innerHTML='<option value="">'+(id==="pboro"?"Choose a city":"All cities")+"</option>"+o.boros.map(function(b){return"<option>"+esc(b)+"</option>"}).join("")});
+ var fc=$("fcuisine");if(fc)fc.innerHTML='<option value="">All cuisines</option>'+o.cuisines.map(function(b){return"<option>"+esc(b)+"</option>"}).join("");
+ $("boros").innerHTML=o.boros.map(function(b){return'<option value="'+esc(b)+'">'}).join("");
+ $("cuisines").innerHTML=o.cuisines.map(function(b){return'<option value="'+esc(b)+'">'}).join("")});
+function lastTxt(e){return e.last_date?"last inspected "+fmt(e.last_date):"never inspected"}
+function doSearch(){api("/api/search?q="+encodeURIComponent($("q").value)+"&boro="+encodeURIComponent($("boro").value)+"&area="+encodeURIComponent($("area").value)+"&sort="+$("sort").value).then(function(r){
+ $("count").textContent="Showing "+r.results.length+" of "+r.total;
+ $("list").innerHTML=r.results.length?r.results.map(function(e){return'<button class="item" data-id="'+e.camis+'">'+tile(e.last_grade)+"<span><b>"+esc(e.dba)+'</b><br><span class="meta">'+esc(e.area?e.area+", ":"")+esc(e.boro)+" · "+esc(e.cuisine)+'</span><br><span class="meta">'+e.n_inspections+" inspection(s), "+lastTxt(e)+"</span></span></button>"}).join(""):'<div class="pad meta">No establishment matches. Try a shorter name or all cities.</div>'})}
+$("sf").onsubmit=function(e){e.preventDefault();doSearch()};doSearch();
+function loadAreas(sel,boro,cb){var el=$(sel);if(!boro){el.innerHTML='<option value="">All areas</option>';if(cb)cb();return}
+ api("/api/areas?boro="+encodeURIComponent(boro)).then(function(r){el.innerHTML='<option value="">All areas</option>'+r.areas.map(function(a){return"<option>"+esc(a)+"</option>"}).join("");if(cb)cb()})}
+$("boro").onchange=function(){loadAreas("area",this.value,doSearch)};$("area").onchange=doSearch;$("sort").onchange=doSearch;
+$("pboro").onchange=function(){loadAreas("parea",this.value,loadPriority)};$("parea").onchange=loadPriority;$("pdays").onchange=loadPriority;
+function openEst(id){document.querySelector('[data-tab="search"]').click();show(id)}
+function pitem(e){return'<button class="item" data-id="'+e.camis+'">'+tile(e.last_grade)+"<span><b>"+esc(e.dba)+'</b> <span class="pill '+(e.risk==="Higher-risk"?"p-hi":"p-lo")+'">'+esc(e.risk)+(e.probability!=null?" · p(high) "+Math.round(e.probability*100)+"%":"")+(e.priority_score!=null?" · Priority "+e.priority_score+"/100":"")+'</span><br><span class="meta">'+esc(e.area?e.area+" · ":"")+esc(e.cuisine)+" · "+(e.last_date?"last inspected "+fmt(e.last_date)+" ("+e.days_since+" days before the latest record)":"never inspected")+"</span>"+(e.why&&e.why.length?'<br><span class="meta">Why: '+e.why.map(esc).join("; ")+"</span>":"")+"</span></button>"}
+function sec(title,sub,list,total){return"<h3>"+title+" ("+total+(total>list.length?", showing "+list.length:"")+')</h3><div class="meta sub">'+sub+"</div>"+(list.length?list.map(pitem).join(""):'<div class="pad meta">Nothing here.</div>')}
+function loadPriority(){if(!$("pboro").value){$("pmsg").textContent="Choose a city to see its priority list.";$("ph").innerHTML="";$("pr").innerHTML="";return}
+ api("/api/priority?boro="+encodeURIComponent($("pboro").value)+"&area="+encodeURIComponent($("parea").value)+"&days="+$("pdays").value).then(function(r){
+  $("pmsg").innerHTML=r.counts.establishments+" establishments in view. Days are counted back from the latest inspection in the data"+(r.reference_date?" ("+fmt(r.reference_date)+")":"")+"."+(r.fallback?' <span class="err">Prediction service unavailable, so risk is only a baseline estimate.</span>':"");
+  $("ph").innerHTML=sec("Higher-risk","Most likely to fail first.",r.high_risk,r.counts.high_risk);
+  $("pr").innerHTML=sec("Recommended: not inspected recently","Longest gap first. Never-inspected places come first.",r.recommended,r.counts.recommended)}).catch(function(e){$("pmsg").innerHTML='<span class="err">'+esc(e.message)+"</span>"})}
+$("pf").onsubmit=function(e){e.preventDefault();loadPriority()};
+$("ph").onclick=$("pr").onclick=function(e){var b=e.target.closest(".item");if(b)openEst(+b.dataset.id)};
+$("list").onclick=function(e){var b=e.target.closest(".item");if(b)show(+b.dataset.id)};
+function show(id){
+ document.querySelectorAll(".item").forEach(function(x){x.setAttribute("aria-current",+x.dataset.id===id)});
+ $("detail").innerHTML='<div class="meta">Loading...</div>';
+ Promise.all([api("/api/establishment/"+id),api("/api/predict/"+id,{method:"POST"})]).then(function(r){render(r[0],r[1])}).catch(function(e){$("detail").innerHTML='<div class="err">'+esc(e.message)+"</div>"})}
+function render(d,p){
+ var e=d.establishment,hi=p.risk==="Higher-risk",L=d.inspections[0],modelName={A:"History model (A)",B:"New-establishment model (B)",baseline:"Baseline estimate"}[p.model_used];
+ var fac=p.factors.length?'<ul class="fac">'+p.factors.map(function(f){return"<li>"+esc(f.text)+"</li>"}).join("")+"</ul>":'<div class="meta" style="margin-top:8px">No single factor stands out.</div>';
+ var trend=d.trend||{},trendHtml=trend.status&&trend.status!=="insufficient_history"?'<div class="panel pad"><b>Violation trend: ' + esc(trend.label) + '</b><div class="meta">Recent avg ' + trend.recent_average + ' vs prior avg ' + trend.previous_average + ' violations/inspection (change ' + trend.change + ') </div></div>':'<div class="meta">' + esc(trend.label||"Trend unavailable") + '</div>'; var hist=d.inspections.map(function(h){return"<details><summary><span>"+fmt(h.inspection_date)+"</span>"+tile(h.grade,1)+"<span>"+esc(GL[h.grade]||h.grade)+(h.score!=null?", score "+h.score:"")+", "+h.violation_count+" violation(s), "+h.critical_count+" critical</span></summary><ul class=\"vl\">"+h.violations.map(function(v){return"<li>"+(v.critical?'<span class="crit">Critical</span>':"")+esc(v.description)+"</li>"}).join("")+"</ul></details>"}).join("");
+ $("detail").innerHTML='<div class="head">'+tile(L?L.grade:"?")+"<div><h2>"+esc(e.dba)+'</h2><div class="meta">'+esc(e.boro)+", "+esc(e.cuisine)+(e.zipcode?" · "+esc(e.zipcode):"")+" · ID "+e.camis+"</div></div></div>"+
+ '<div class="risk '+(hi?"hi":"lo")+'"><b>'+esc(p.risk)+'</b><span class="tag">'+modelName+"</span>"+(p.probability!=null?'<div class="meta">Higher-risk class probability ' +Math.round(p.probability*100)+"% (v"+esc(p.model_version)+")</div>":"")+
+ (p.model_used==="baseline"?'<div class="meta err">'+esc(p.note)+"</div>":'<div class="meta" style="margin-top:8px">Main factors behind this classification</div>'+fac)+
+ (p.compliance_context?'<div class="panel pad" style="margin-top:12px"><b>Compliance overlay: '+esc(p.compliance_context.label)+'</b><div class="meta">'+p.compliance_context.open_cases+' open case(s), '+p.compliance_context.critical_open_cases+' critical · '+esc(p.compliance_context.note)+'</div></div>':'')+
+ '<button class="flag" id="flag">'+(FLAGGED[p.prediction_id]?"Flagged for review":"Flag as incorrect")+"</button></div>"+
+ "<p><a href=\"/api/report/"+e.camis+".pdf\">Download PDF inspection report</a></p>"+trendHtml+"<h3>Inspection history</h3>"+(hist||'<div class="meta">No inspections on record. This is a new establishment.</div>');
+ $("flag").onclick=function(){api("/api/flag",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prediction_id:p.prediction_id})}).then(function(){FLAGGED[p.prediction_id]=1;$("flag").textContent="Flagged for review"})}}
+$("rf").onsubmit=function(e){e.preventDefault();var o={};new FormData($("rf")).forEach(function(v,k){o[k]=v});
+ api("/api/establishments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){
+  $("rmsg").className="msg ok";$("rmsg").textContent="Registered with ID "+r.camis+".";$("rf").reset();
+  document.querySelector('[data-tab="search"]').click();$("q").value=String(r.camis);doSearch();show(r.camis)}).catch(function(x){$("rmsg").className="msg err";$("rmsg").textContent=x.message})};
+var MAP=null,MAPLAYER=null;
+function loadMap(){if(!window.L){$("mapmsg").textContent="Map library failed to load. Check your internet connection.";return}
+ if(!MAP){MAP=L.map("riskmap").setView([28.6,77.3],8);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(MAP);MAPLAYER=L.layerGroup().addTo(MAP)}
+ setTimeout(function(){MAP.invalidateSize()},150);var q="/api/map-points?boro="+encodeURIComponent($("mapboro").value)+"&risk="+encodeURIComponent($("maprisk").value);
+ api(q).then(function(r){MAPLAYER.clearLayers();var bounds=[];r.points.forEach(function(p){var lat=+p.latitude,lon=+p.longitude;if(!isFinite(lat)||!isFinite(lon))return;bounds.push([lat,lon]);var color=p.risk_label==="Higher-risk"?"#c43d36":"#2c7a58";L.circleMarker([lat,lon],{radius:6,color:color,fillColor:color,fillOpacity:.75}).bindPopup("<b>"+esc(p.dba)+"</b><br>"+esc(p.boro||"")+"<br>Last grade: "+esc(p.grade||"Unknown")+"<br>Outcome: "+esc(p.risk_label||"Unknown")+"<br>Date: "+esc(p.inspection_date||"Unknown")).addTo(MAPLAYER)});if(bounds.length)MAP.fitBounds(bounds,{padding:[20,20]});$("mapmsg").textContent=r.points.length+" valid coordinate records shown. "+(r.capped?"Results capped at 2,500.":"")}).catch(function(e){$("mapmsg").textContent=e.message})}
+$("mapf").onsubmit=function(e){e.preventDefault();loadMap()};
+api("/api/options").then(function(o){$("mapboro").innerHTML='<option value="">All cities</option>'+o.boros.map(function(b){return"<option>"+esc(b)+"</option>"}).join("")});
+$("af").onsubmit=function(e){e.preventDefault();var q=$("aq").value.trim();$("aresult").textContent="Loading...";api("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})}).then(function(r){var h="<p>"+esc(r.summary)+"</p>";if(r.rows&&r.rows.length){h+="<table><thead><tr>"+r.columns.map(function(c){return"<th>"+esc(c)+"</th>"}).join("")+"</tr></thead><tbody>"+r.rows.map(function(row){return"<tr>"+r.columns.map(function(c){return"<td>"+esc(row[c])+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table>"}$("aresult").innerHTML=h}).catch(function(err){$("aresult").textContent=err.message})};
+var CH={};
+function chart(id,type,labels,data,label){if(CH[id])CH[id].destroy();CH[id]=new Chart($(id),{type:type,data:{labels:labels,datasets:[{label:label,data:data,backgroundColor:["#2c7a58","#b3382c","#1f5f8b","#b97a0c","#7b8794","#6b4c9a","#2a9d8f","#c9631f"]}]},options:{plugins:{legend:{display:type==="doughnut"}},indexAxis:id==="c3"?"y":"x"}})}
+function loadDash(){var q=new URLSearchParams(new FormData($("df"))).toString();api("/api/dashboard?"+q).then(function(d){
+ $("totals").textContent=d.totals.establishments+" establishments, "+d.totals.inspections+" inspections in view";
+ chart("c1","doughnut",d.risk.map(function(x){return x.k}),d.risk.map(function(x){return x.n}),"Inspections");
+ chart("c2","bar",d.by_boro.map(function(x){return x.k}),d.by_boro.map(function(x){return x.pct}),"% higher-risk inspections");
+ chart("c3","bar",d.top_violations.map(function(x){return x.k.length>40?x.k.slice(0,40)+"...":x.k}),d.top_violations.map(function(x){return x.n}),"Most frequent violations");chart("c4","line",(d.monthly_trend||[]).map(function(x){return x.month}),(d.monthly_trend||[]).map(function(x){return x.higher_risk_pct}),"Higher-risk inspection rate (%)");chart("c5","doughnut",(d.grades||[]).map(function(x){return x.k}),(d.grades||[]).map(function(x){return x.n}),"Inspection grades");chart("c6","bar",(d.by_cuisine||[]).map(function(x){return x.k}),(d.by_cuisine||[]).map(function(x){return x.pct}),"Higher-risk rate by cuisine (%)")});
+ api("/api/model-info").then(function(m){if(!m.results){$("mi").textContent="No trained models found. Run train.py.";return}
+  var h="";["A","B"].forEach(function(k){h+="<h3>"+(k==="A"?"Model A: establishments with history":"Model B: no history")+"</h3><table><tr><th>Approach</th><th>Macro F1</th><th>Precision</th><th>Recall</th><th>Top 20% capture</th><th>ROC-AUC</th></tr>"+
+   Object.keys(m.results[k]).filter(function(n){return m.results[k][n]&&typeof m.results[k][n].macro_f1==="number"}).map(function(n){var r=m.results[k][n];return"<tr><td>"+esc(n)+"</td><td>"+r.macro_f1+"</td><td>"+r.precision+"</td><td>"+r.recall+"</td><td>"+Math.round((r.capture.top_20_percent||0)*100)+"%</td><td>"+(r.roc_auc==null?"N/A":r.roc_auc)+"</td></tr>"}).join("")+"</table>"});
+  $("mi").innerHTML=h+'<div class="meta" style="margin-top:8px">Trained '+esc(m.trained_at)+" on "+esc(m.trained_on)+". Risk probability is not calibrated; inspection grade is a proxy target. Temporal validation is reported separately.</div>"})}
+ api("/api/model-monitor").then(function(m){var change=m.absolute_rate_change==null?"Unavailable":(m.absolute_rate_change*100).toFixed(1)+" percentage points";$("monitor").textContent="Training higher-risk rate: "+(m.training_higher_risk_rate==null?"N/A":(m.training_higher_risk_rate*100).toFixed(1)+"%")+" · Latest snapshot higher-risk rate: "+(m.latest_date_higher_risk_rate==null?"N/A":(m.latest_date_higher_risk_rate*100).toFixed(1)+"%")+" · Change: "+change+" · "+m.note+(m.warning?" WARNING: rate shift >= 10pp; investigate before relying on the model.":"")}).catch(function(e){if($("monitor"))$("monitor").textContent=e.message});
+if($("df"))$("df").onsubmit=function(e){e.preventDefault();loadDash()};
+if($("uf"))$("uf").onsubmit=function(e){e.preventDefault();fetch("/api/upload",{method:"POST",headers:{"X-CSRF-Token":document.querySelector("meta[name=csrf-token]").content},body:new FormData($("uf"))}).then(function(r){return r.json().then(function(j){$("umsg").className="msg "+(r.ok?"ok":"err");$("umsg").textContent=r.ok?"Uploaded: "+j.inspections+" inspections, "+j.violations+" violations. Retrain models with train.py to include the new data.":j.error})})};
+
+document.addEventListener("submit",function(ev){var f=ev.target;if(!f.classList.contains("action-form"))return;ev.preventDefault();var b=f.querySelector("button");b.disabled=true;var data=new FormData(f);fetch("/api/compliance/cases/"+f.dataset.report+"/actions",{method:"POST",headers:{"X-CSRF-Token":document.querySelector("meta[name=csrf-token]").content},body:data}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Could not submit action");return j})}).then(function(){loadRestaurantCases()}).catch(function(e){alert(e.message);b.disabled=false})});
+
+var accountForm=$("restaurant-account-form");if(accountForm)accountForm.onsubmit=function(ev){ev.preventDefault();var o={};new FormData(accountForm).forEach(function(v,k){o[k]=v});api("/api/compliance/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){$("account-msg").className="msg ok";$("account-msg").textContent="Created login "+r.username+" for establishment "+r.camis+". Share credentials securely.";accountForm.reset()}).catch(function(e){$("account-msg").className="msg err";$("account-msg").textContent=e.message})};
+</script></div></body></html>
